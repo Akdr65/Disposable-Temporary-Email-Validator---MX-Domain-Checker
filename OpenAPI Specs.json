@@ -1,0 +1,411 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Disposable & Temporary Email Validator API - Live DNS MX Lookup",
+    "version": "1.0.0",
+    "description": "High-speed Disposable & Temporary Email Validator, Fake Email Detector, and Email Verification API powered by Cloudflare Edge Workers. Instantly identify burner, throwaway, and temp-mail providers (domains of well-known temporary email services) alongside real-time DNS MX, A, and AAAA mail server record lookups, Punycode IDN normalization, and RFC 5322 syntax validation. Engineered for SaaS user onboarding, CRM email list hygiene, anti-spam protection, fraud prevention, and reducing SMTP email hard bounces.\n\nDisclaimer: This API only detects and reports. It provides automated, informational signals based on public blocklists, DNS records, and syntax checks. A \"disposable\" or \"temporary\" result is not a statement, allegation, or judgment about any email provider, its services, or its users, and we do not label any provider as good, bad, or fraudulent. Whether to accept, block, or review any email address or provider is entirely the decision of the API user, and we are not responsible for decisions made based on these results. Results are provided \"as is\" without warranty of any kind and may be incomplete, outdated, or inaccurate. All product and company names are trademarks of their respective owners. They are used for identification purposes only, and this does not imply any affiliation with, endorsement by, or opposition to them.If you believe a domain has been flagged incorrectly, please contact us using the contact details provided.",
+    "contact": {
+      "name": "Sribizsoft API Support",
+      "url": "https://bizfreetools.com/contact-us",
+      "email": "cosmicgbp@gmail.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://bizfreetools-email-validator.cosmicgbp.workers.dev",
+      "description": "Production Global Edge Server (Cloudflare Workers Anycast Network)"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Email Validation",
+      "description": "Real-time email verification, disposable/temporary email detection, burner domain screening, and live DNS MX record validation."
+    }
+  ],
+  "paths": {
+    "/": {
+      "get": {
+        "tags": [
+          "Email Validation"
+        ],
+        "summary": "Verify Email Address via GET (Disposable Email Checker, Fake Email Detector & DNS MX Record Lookup)",
+        "description": "Validate any email address in real time using a GET query parameter. Performs RFC 5322 syntax verification, Punycode internationalized domain name (IDN) normalization, checks against 4 continuously updated disposable and temporary email blocklists (covering well-known disposable email services and 100,000+ burner domains), and executes live DNS MX, A, and AAAA mail route lookups to return an actionable allow, block, or review status.",
+        "operationId": "validateEmailGet",
+        "parameters": [
+          {
+            "name": "email",
+            "in": "query",
+            "required": true,
+            "description": "Target email address to verify for syntax, disposable/temp-mail status, and live DNS MX mail server records (e.g., user@company.com or test@mailinator.com).",
+            "schema": {
+              "type": "string",
+              "format": "email",
+              "minLength": 3,
+              "maxLength": 254,
+              "example": "test@mailinator.com"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful email verification result containing disposable domain detection, live DNS MX mail route status, and allow/block/review recommendation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailValidationResponse"
+                },
+                "examples": {
+                  "DisposableEmailBlocked": {
+                    "summary": "Disposable / Temp Email Detected (Blocked)",
+                    "value": {
+                      "success": true,
+                      "email": "test@mailinator.com",
+                      "domain": "mailinator.com",
+                      "is_valid_format": true,
+                      "is_disposable": true,
+                      "is_whitelisted": false,
+                      "has_valid_mx": null,
+                      "has_mail_route": null,
+                      "mail_route_type": "skipped_disposable",
+                      "matched_disposable_domain": "mailinator.com",
+                      "status": "block",
+                      "verification_level": "disposable_only",
+                      "timestamp": "2026-11-23T08:30:00.000Z"
+                    }
+                  },
+                  "ValidCorporateEmailAllowed": {
+                    "summary": "Legitimate Corporate Email (Allowed)",
+                    "value": {
+                      "success": true,
+                      "email": "founder@company.com",
+                      "domain": "company.com",
+                      "is_valid_format": true,
+                      "is_disposable": false,
+                      "is_whitelisted": false,
+                      "has_valid_mx": true,
+                      "has_mail_route": true,
+                      "mail_route_type": "mx",
+                      "matched_disposable_domain": null,
+                      "status": "allow",
+                      "verification_level": "disposable_and_mail_route_check",
+                      "timestamp": "2026-11-23T08:30:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Email Validation"
+        ],
+        "summary": "Verify Email Address via POST JSON (Fake Email & MX Record Validator)",
+        "description": "Validate an email address using a JSON POST request body. Ideal for backend signup forms, webhook integrations, and CRM lead sanitization. Executes RFC 5322 syntax checks, screens against 4 synced disposable/burner email blocklists, and verifies live DNS MX/A/AAAA mail server routing.",
+        "operationId": "validateEmailPost",
+        "requestBody": {
+          "required": true,
+          "description": "JSON payload containing the email address to verify.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailValidationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful email verification response with MX record status and allow/block decision.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailValidationResponse"
+                },
+                "examples": {
+                  "ValidCorporateEmailAllowed": {
+                    "summary": "Legitimate Corporate Email (Allowed)",
+                    "value": {
+                      "success": true,
+                      "email": "founder@company.com",
+                      "domain": "company.com",
+                      "is_valid_format": true,
+                      "is_disposable": false,
+                      "is_whitelisted": false,
+                      "has_valid_mx": true,
+                      "has_mail_route": true,
+                      "mail_route_type": "mx",
+                      "matched_disposable_domain": null,
+                      "status": "allow",
+                      "verification_level": "disposable_and_mail_route_check",
+                      "timestamp": "2026-11-23T08:30:00.000Z"
+                    }
+                  },
+                  "NoMailRouteReview": {
+                    "summary": "Domain Has No Clear Mail Route (Review)",
+                    "value": {
+                      "success": true,
+                      "email": "user@no-mail-example.com",
+                      "domain": "no-mail-example.com",
+                      "is_valid_format": true,
+                      "is_disposable": false,
+                      "is_whitelisted": false,
+                      "has_valid_mx": false,
+                      "has_mail_route": false,
+                      "mail_route_type": "none",
+                      "matched_disposable_domain": null,
+                      "status": "review",
+                      "verification_level": "disposable_and_mail_route_check",
+                      "timestamp": "2026-11-23T08:30:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "responses": {
+      "BadRequest": {
+        "description": "Bad Request – Invalid email syntax, missing email parameter, or malformed JSON payload.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "examples": {
+              "MissingEmail": {
+                "summary": "Missing or invalid email",
+                "value": {
+                  "success": false,
+                  "error": "Invalid or missing email address."
+                }
+              }
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "Forbidden – Unauthorized request.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "examples": {
+              "Unauthorized": {
+                "summary": "Unauthorized request",
+                "value": {
+                  "success": false,
+                  "error": "Forbidden: unauthorized request."
+                }
+              }
+            }
+          }
+        }
+      },
+      "TooManyRequests": {
+        "description": "Too Many Requests – Rate limit exceeded. Retry after some time.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "examples": {
+              "RateLimited": {
+                "summary": "Rate limit exceeded",
+                "value": {
+                  "success": false,
+                  "error": "Rate limit exceeded. Please try again later."
+                }
+              }
+            }
+          }
+        }
+      },
+      "InternalError": {
+        "description": "Internal Server Error – Unexpected failure while processing the request (e.g., DNS lookup failure).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "examples": {
+              "ServerError": {
+                "summary": "Unexpected error",
+                "value": {
+                  "success": false,
+                  "error": "Internal server error."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "EmailValidationRequest": {
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "minLength": 3,
+            "maxLength": 254,
+            "description": "The email address to validate for syntax, disposable provider status, and live DNS MX records.",
+            "example": "founder@company.com"
+          }
+        }
+      },
+      "EmailValidationResponse": {
+        "type": "object",
+        "required": [
+          "success",
+          "email",
+          "domain",
+          "is_valid_format",
+          "is_disposable",
+          "status",
+          "timestamp"
+        ],
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "description": "Indicates whether the API request was processed successfully.",
+            "example": true
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "description": "Normalized email address that was evaluated.",
+            "example": "founder@company.com"
+          },
+          "domain": {
+            "type": "string",
+            "description": "Extracted and Punycode-normalized domain name of the email address.",
+            "example": "company.com"
+          },
+          "is_valid_format": {
+            "type": "boolean",
+            "description": "True if the email address passes RFC 5322 syntax validation.",
+            "example": true
+          },
+          "is_disposable": {
+            "type": "boolean",
+            "description": "True if the domain belongs to a known disposable, temporary, or burner email provider.",
+            "example": false
+          },
+          "is_whitelisted": {
+            "type": "boolean",
+            "description": "True if the domain is explicitly trusted on the safe whitelist.",
+            "example": false
+          },
+          "has_valid_mx": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "True if valid DNS MX (Mail Exchange) records exist for the domain; null if the check was skipped.",
+            "example": true
+          },
+          "has_mail_route": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "True if the domain can receive mail via MX, A, or AAAA DNS records; null if the check was skipped.",
+            "example": true
+          },
+          "mail_route_type": {
+            "type": "string",
+            "enum": [
+              "mx",
+              "a",
+              "aaaa",
+              "none",
+              "skipped_disposable"
+            ],
+            "description": "Type of mail route detected.",
+            "example": "mx"
+          },
+          "matched_disposable_domain": {
+            "type": "string",
+            "nullable": true,
+            "description": "The exact disposable domain matched in the blocklist, or null if not disposable.",
+            "example": null
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "allow",
+              "block",
+              "review"
+            ],
+            "description": "Actionable recommendation: 'allow' for valid emails, 'block' for disposable/invalid emails, or 'review' for uncertain mail routes.",
+            "example": "allow"
+          },
+          "verification_level": {
+            "type": "string",
+            "enum": [
+              "disposable_only",
+              "disposable_and_mail_route_check"
+            ],
+            "description": "Depth of verification performed on the email address.",
+            "example": "disposable_and_mail_route_check"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO 8601 UTC timestamp of when the verification occurred.",
+            "example": "2026-11-23T08:30:00.000Z"
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "required": [
+          "success",
+          "error"
+        ],
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": false
+          },
+          "error": {
+            "type": "string",
+            "description": "Detailed error message explaining why the request failed.",
+            "example": "Invalid or missing email address."
+          }
+        }
+      }
+    }
+  }
+}
