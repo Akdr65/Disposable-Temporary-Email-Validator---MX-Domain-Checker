@@ -12,7 +12,7 @@
   },
   "servers": [
     {
-      "url": "https://bizfreetools-email-validator.cosmicgbp.workers.dev",
+      "url": "https://workers.dev",
       "description": "Production Global Edge Server (Cloudflare Workers Anycast Network)"
     }
   ],
